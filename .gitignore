@@ -1,0 +1,7 @@
+.Phish/
+.vscode/
+__pycache__/
+*.py[cod]
+*.log
+.env
+.DS_Store
