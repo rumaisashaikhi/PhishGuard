@@ -37,6 +37,45 @@ if "last_scan" not in st.session_state:
 
 
 # ==========================================
+# REMOVE DUPLICATE / OVERLAPPING MATCHES
+# ==========================================
+
+def remove_overlapping_matches(matches):
+
+    unique_matches = list(dict.fromkeys(
+        item.strip() for item in matches if item.strip()
+    ))
+
+    filtered_matches = []
+
+    for current in unique_matches:
+
+        current_normalized = re.sub(
+            r"\s+", " ", current.lower()
+        ).strip()
+
+        is_contained = False
+
+        for other in unique_matches:
+
+            if current == other:
+                continue
+
+            other_normalized = re.sub(
+                r"\s+", " ", other.lower()
+            ).strip()
+
+            if current_normalized in other_normalized:
+                is_contained = True
+                break
+
+        if not is_contained:
+            filtered_matches.append(current)
+
+    return filtered_matches
+
+
+# ==========================================
 # CREDENTIAL THEFT DETECTION
 # ==========================================
 
@@ -97,21 +136,14 @@ def detect_credential_theft(email):
 
             verb_start = match.start() + verb_match.start()
 
-            preceding_text = text[
-                clause_start:verb_start
-            ]
+            preceding_text = text[clause_start:verb_start]
 
-            if re.search(
-                negation_pattern,
-                preceding_text
-            ):
+            if re.search(negation_pattern, preceding_text):
                 continue
 
-            detected_requests.append(
-                match.group(0).strip()
-            )
+            detected_requests.append(match.group(0).strip())
 
-    return list(dict.fromkeys(detected_requests))
+    return remove_overlapping_matches(detected_requests)
 
 
 # ==========================================
@@ -122,27 +154,124 @@ def detect_protective_warning(email):
 
     text = email.lower()
 
-    protective_pattern = (
-        r"\b(?:never|do not|don't|"
-        r"should not|shouldn't|must not|mustn't|"
-        r"cannot|can't|avoid)\b"
-        r"[\s\S]{0,50}"
-        r"\b(?:share|send|provide|disclose|"
-        r"email|text|forward|reply with)\b"
-        r"[\s\S]{0,100}"
-        r"\b(?:passwords?|passcodes?|"
+    action_words = (
+        r"(?:share|shared|sharing|send|sent|sending|"
+        r"provide|provided|providing|disclose|disclosed|"
+        r"disclosing|email|emailed|text|forward|forwarded|"
+        r"submit|submitted|reveal|revealed)"
+    )
+
+    sensitive_terms = (
+        r"(?:passwords?|passcodes?|"
         r"login credentials|credentials|"
         r"otps?|one[- ]time passwords?|"
-        r"security codes?|verification codes?)\b"
+        r"security codes?|verification codes?|"
+        r"authentication codes?)"
     )
+
+    active_patterns = [
+        rf"\b(?:never|do not|don't|"
+        rf"should not|shouldn't|must not|mustn't|"
+        rf"cannot|can't|avoid)\b"
+        rf"[\s\S]{{0,60}}"
+        rf"\b{action_words}\b"
+        rf"[\s\S]{{0,100}}"
+        rf"\b{sensitive_terms}\b",
+
+        rf"\b{sensitive_terms}\b"
+        rf"[\s\S]{{0,80}}"
+        rf"\b(?:must|should|can|may)\b"
+        rf"[\s\S]{{0,25}}"
+        rf"\b(?:never|not|n't)\b"
+        rf"[\s\S]{{0,30}}"
+        rf"\b(?:be\s+)?(?:shared|sent|provided|disclosed|"
+        rf"emailed|forwarded|submitted|revealed)\b",
+
+        rf"\b{sensitive_terms}\b"
+        rf"[\s\S]{{0,50}}"
+        rf"\b(?:are|is|should|must|ought)\b"
+        rf"[\s\S]{{0,30}}"
+        rf"\b(?:never|not|n't)\b"
+        rf"[\s\S]{{0,30}}"
+        rf"\b(?:shared|sent|provided|disclosed|revealed)\b"
+    ]
 
     warnings = []
 
-    for match in re.finditer(protective_pattern, text):
+    for pattern in active_patterns:
 
-        warnings.append(match.group(0).strip())
+        for match in re.finditer(pattern, text):
+            warnings.append(match.group(0).strip())
 
-    return list(dict.fromkeys(warnings))
+    return remove_overlapping_matches(warnings)
+
+
+# ==========================================
+# LEGITIMATE PASSWORD-CHANGE NOTIFICATION
+# ==========================================
+
+def detect_legitimate_password_notification(email):
+
+    text = email.lower()
+
+    successful_change_patterns = [
+        r"\bpassword\s+(?:was\s+)?successfully\s+changed\b",
+        r"\byour\s+password\s+has\s+been\s+changed\b",
+        r"\bpassword\s+change\s+(?:was\s+)?successful\b",
+        r"\byour\s+password\s+change\s+is\s+complete\b"
+    ]
+
+    independent_action_patterns = [
+        r"\bif\s+you\s+did\s+not\s+(?:make|request|initiate)\s+"
+        r"(?:this\s+)?(?:change|request)\b",
+
+        r"\bif\s+you\s+don't\s+recognize\s+this\s+change\b",
+
+        r"\bif\s+this\s+wasn't\s+you\b",
+
+        r"\bif\s+you\s+didn't\s+change\s+your\s+password\b"
+    ]
+
+    official_support_patterns = [
+        r"\bofficial\s+(?:company\s+)?portal\b",
+        r"\bofficial\s+(?:company\s+)?website\b",
+        r"\bcontact\s+(?:the\s+)?(?:it\s+)?helpdesk\b",
+        r"\bcontact\s+(?:your\s+)?it\s+support\b",
+        r"\bcontact\s+support\s+through\b"
+    ]
+
+    has_successful_change = any(
+        re.search(pattern, text)
+        for pattern in successful_change_patterns
+    )
+
+    has_independent_action_warning = any(
+        re.search(pattern, text)
+        for pattern in independent_action_patterns
+    )
+
+    has_official_support = any(
+        re.search(pattern, text)
+        for pattern in official_support_patterns
+    )
+
+    # Require a successful password-change notification
+    # and at least one independent security context signal.
+
+    if (
+        has_successful_change
+        and (
+            has_independent_action_warning
+            or has_official_support
+        )
+    ):
+
+        return [
+            "Successful password-change notification",
+            "Independent security guidance or official support reference"
+        ]
+
+    return []
 
 
 # ==========================================
@@ -163,7 +292,8 @@ def detect_indicators(email):
             "suspended",
             "expires today",
             "action required",
-            "limited time"
+            "limited time",
+            "without delay"
         ],
 
         "Credential-related language": [
@@ -185,6 +315,18 @@ def detect_indicators(email):
             "credit card"
         ],
 
+        "Payroll and salary context": [
+            "payroll",
+            "salary",
+            "salary statement",
+            "monthly salary",
+            "salary details",
+            "salary information",
+            "payslip",
+            "pay slip",
+            "employee salary"
+        ],
+
         "Suspicious link indicators": [
             "http://",
             "https://",
@@ -194,8 +336,20 @@ def detect_indicators(email):
         ],
 
         "Attachment references": [
+            "attached document",
             "attached file",
+            "attached statement",
+            "attached payslip",
+            "attached invoice",
+            "download the attachment",
+            "download attached",
+            "download the attached",
             "open the attachment",
+            "open attached",
+            "view the attached",
+            "see attached",
+            "attachment included",
+            "file attached",
             "enable macros",
             ".exe",
             ".zip",
@@ -205,11 +359,18 @@ def detect_indicators(email):
 
     for category, keywords in patterns.items():
 
-        matches = [
-            keyword
-            for keyword in keywords
-            if keyword in text
-        ]
+        matches = []
+
+        for keyword in keywords:
+
+            pattern = (
+                r"(?<!\w)"
+                + re.escape(keyword)
+                + r"(?!\w)"
+            )
+
+            if re.search(pattern, text):
+                matches.append(keyword)
 
         if matches:
 
@@ -222,15 +383,12 @@ def detect_indicators(email):
 
 
 # ==========================================
-# RISK LEVEL
+# ML RISK LEVEL
 # ==========================================
 
-def get_risk_level(probability, credential_theft):
+def get_risk_level(probability):
 
-    if credential_theft:
-        return "High", "🔴"
-
-    elif probability >= 0.70:
+    if probability >= 0.70:
         return "High", "🔴"
 
     elif probability >= 0.50:
@@ -241,6 +399,141 @@ def get_risk_level(probability, credential_theft):
 
     else:
         return "Low", "🟢"
+
+
+# ==========================================
+# SECURITY DECISION ENGINE
+# ==========================================
+
+def get_security_decision(
+    phishing_probability,
+    credential_theft,
+    protective_warnings,
+    indicators,
+    legitimate_password_notification
+):
+
+    categories = [
+        item["category"]
+        for item in indicators
+    ]
+
+    # Rule 1: Direct credential disclosure request
+
+    if credential_theft:
+
+        return (
+            "Phishing",
+            "Credential disclosure request detected."
+        )
+
+    # Rule 2: Attachment combined with payroll
+    # or financial context, even without urgency.
+
+    has_attachment = (
+        "Attachment references" in categories
+    )
+
+    has_urgency = (
+        "Urgent language" in categories
+    )
+
+    has_payroll_context = (
+        "Payroll and salary context" in categories
+    )
+
+    has_financial_context = (
+        "Financial language" in categories
+    )
+
+    has_suspicious_link = (
+        "Suspicious link indicators" in categories
+    )
+
+    has_sensitive_context = (
+        has_payroll_context or has_financial_context
+    )
+
+    if has_attachment and (
+        has_sensitive_context or has_suspicious_link
+    ):
+
+        return (
+            "Manual Review",
+            "An attachment reference appears alongside "
+            "payroll or financial context, or a suspicious "
+            "link. Verify the sender and attachment."
+        )
+
+    # Rule 3: Protective language with other suspicious
+    # indicators requires further review.
+
+    other_suspicious_indicators = [
+        category for category in categories
+        if category != "Credential-related language"
+    ]
+
+    if protective_warnings and other_suspicious_indicators:
+
+        return (
+            "Manual Review",
+            "Protective wording and other suspicious "
+            "indicators appear together."
+        )
+
+    # Rule 4: Protective wording with a high ML score.
+
+    if protective_warnings and phishing_probability >= 0.70:
+
+        return (
+            "Manual Review",
+            "Protective wording was detected, but the ML "
+            "model produced a high phishing score."
+        )
+
+    # Rule 5: Protective wording with lower ML score.
+
+    if protective_warnings:
+
+        return (
+            "Safe",
+            "Protective security wording detected without "
+            "a direct credential request or other "
+            "suspicious indicator category."
+        )
+
+    # Rule 6: Recognized legitimate password-change
+    # notification with no direct credential request.
+
+    if legitimate_password_notification:
+
+        return (
+            "Manual Review" if phishing_probability >= 0.70 else "Safe",
+            "A password-change notification with independent "
+            "security guidance was detected. Verify the "
+            "notification through the official company portal."
+            if phishing_probability < 0.70
+            else
+            "A password-change notification was detected, "
+            "but the ML model produced a high phishing score. "
+            "Verify it through the official company portal."
+        )
+
+    # Rule 7: Use ML prediction.
+
+    if phishing_probability >= 0.50:
+
+        return (
+            "Phishing",
+            "The machine learning model classified "
+            "this email as phishing."
+        )
+
+    return (
+        "Safe",
+        "The machine learning model classified "
+        "this email as safe."
+    )
 
 
 # ==========================================
@@ -314,14 +607,17 @@ with st.sidebar:
     st.markdown("### Detection Settings")
 
     st.write("ML decision threshold: 50%")
+    st.write("High ML score threshold: 70%")
     st.write("Minimum text length: 5 words")
     st.write("Credential theft detection: Enabled")
     st.write("Protective language detection: Enabled")
+    st.write("Context-based attachment review: Enabled")
+    st.write("Password-change context detection: Enabled")
 
     st.divider()
 
     st.caption("Model: Combined Word + Character")
-    st.caption("PhishGuard | Version 3.4")
+    st.caption("PhishGuard | Version 3.8")
 
 
 # ==========================================
@@ -384,59 +680,26 @@ if st.button("🔍 Scan Email", use_container_width=True):
             email_text
         )
 
-        indicators = detect_indicators(email_text)
-
-        # Do not apply a protective override if
-        # other suspicious indicator categories exist.
-        non_credential_indicators = [
-            item for item in indicators
-            if item["category"] != "Credential-related language"
-        ]
-
-        protective_override = (
-            len(protective_warnings) > 0
-            and not credential_theft
-            and not non_credential_indicators
+        legitimate_password_notification = (
+            detect_legitimate_password_notification(email_text)
         )
 
-        # 3. FINAL SECURITY ASSESSMENT
+        indicators = detect_indicators(email_text)
 
-        if credential_theft:
+        # 3. FINAL SECURITY DECISION
 
-            final_result = "Phishing"
+        final_result, assessment_reason = get_security_decision(
+            phishing_probability,
+            credential_theft,
+            protective_warnings,
+            indicators,
+            legitimate_password_notification
+        )
 
-            assessment_reason = (
-                "The message appears to request sensitive "
-                "authentication information."
-            )
-
-        elif protective_override:
-
-            final_result = "Safe"
-
-            assessment_reason = (
-                "The message contains protective security "
-                "advice against sharing passwords or "
-                "authentication codes. No direct credential "
-                "disclosure request or other suspicious "
-                "indicator category was identified."
-            )
-
-        else:
-
-            final_result = ml_result
-
-            assessment_reason = (
-                "No direct credential disclosure request "
-                "or qualifying protective-language override "
-                "was identified."
-            )
-
-        # 4. RISK ASSESSMENT
+        # 4. ML RISK LEVEL
 
         risk_level, risk_icon = get_risk_level(
-            phishing_probability,
-            credential_theft
+            phishing_probability
         )
 
         # 5. SCAN HISTORY
@@ -447,7 +710,7 @@ if st.button("🔍 Scan Email", use_container_width=True):
             ),
             "ML Result": ml_result,
             "Final Assessment": final_result,
-            "Risk": risk_level,
+            "ML Risk": risk_level,
             "Phishing Probability": (
                 f"{phishing_probability * 100:.2f}%"
             )
@@ -470,7 +733,9 @@ if st.button("🔍 Scan Email", use_container_width=True):
             "credential_theft": credential_theft,
             "credential_requests": credential_requests,
             "protective_warnings": protective_warnings,
-            "protective_override": protective_override,
+            "legitimate_password_notification": (
+                legitimate_password_notification
+            ),
             "risk_level": risk_level,
             "risk_icon": risk_icon,
             "indicators": indicators
@@ -493,13 +758,19 @@ safe_count = sum(
     for item in st.session_state.scan_history
 )
 
+review_count = sum(
+    item["Final Assessment"] == "Manual Review"
+    for item in st.session_state.scan_history
+)
+
 st.subheader("Security Overview")
 
-col1, col2, col3 = st.columns(3)
+col1, col2, col3, col4 = st.columns(4)
 
 col1.metric("Total Scanned", total_scans)
 col2.metric("Phishing Detected", phishing_count)
 col3.metric("Safe Emails", safe_count)
+col4.metric("Manual Review", review_count)
 
 st.divider()
 
@@ -528,6 +799,12 @@ if st.session_state.last_scan is not None:
                 "🚨 PHISHING EMAIL DETECTED"
             )
 
+    elif scan["final_result"] == "Manual Review":
+
+        st.warning(
+            "⚠️ MANUAL REVIEW REQUIRED"
+        )
+
     else:
 
         st.success(
@@ -538,7 +815,10 @@ if st.session_state.last_scan is not None:
 
     col1, col2 = st.columns(2)
 
-    col1.metric("ML Prediction", scan["ml_result"])
+    col1.metric(
+        "ML Prediction",
+        scan["ml_result"]
+    )
 
     col2.metric(
         "Final Security Assessment",
@@ -560,32 +840,25 @@ if st.session_state.last_scan is not None:
     st.progress(scan["phishing_probability"])
 
     st.caption(
-        "Phishing probability is the ML model's estimated score. "
-        "The final assessment can also include security-rule "
-        "overrides. ML risk level remains based on the model score."
+        "ML risk level represents the model's phishing score. "
+        "Final security assessment also considers rule-based "
+        "evidence. Manual Review means the result is uncertain "
+        "and requires human verification."
     )
 
     # PROTECTIVE LANGUAGE DETAILS
 
-    if scan["protective_override"]:
+    if scan["protective_warnings"]:
 
         st.subheader("🛡️ Protective Language Analysis")
 
-        st.success(
-            "This message appears to advise employees "
+        st.info(
+            "The message contains wording that advises "
             "against disclosing sensitive authentication information."
         )
 
-        st.write("**Detected protective wording:**")
-
         for warning in scan["protective_warnings"]:
             st.write(f"• {warning}")
-
-        st.info(
-            "A protective-language override was applied. "
-            "The ML model's original prediction is still shown "
-            "separately above."
-        )
 
     # CREDENTIAL THEFT DETAILS
 
@@ -609,6 +882,38 @@ if st.session_state.last_scan is not None:
             "or one-time security codes."
         )
 
+    # PASSWORD-CHANGE NOTIFICATION DETAILS
+
+    if scan["legitimate_password_notification"]:
+
+        st.subheader("🔐 Password-Change Notification Analysis")
+
+        st.info(
+            "A password-change notification with independent "
+            "security guidance was detected. Verify the event "
+            "through your official company portal."
+        )
+
+        for item in scan["legitimate_password_notification"]:
+            st.write(f"• {item}")
+
+    # MANUAL REVIEW DETAILS
+
+    if scan["final_result"] == "Manual Review":
+
+        st.subheader("⚠️ Why Manual Review?")
+
+        st.warning(
+            "The message contains a combination of signals "
+            "that requires human verification. This does not "
+            "automatically prove that the email is malicious."
+        )
+
+        st.write(
+            "Verify the sender, links, attachments and "
+            "message context independently before trusting it."
+        )
+
     # SUSPICIOUS INDICATORS
 
     st.subheader("Suspicious Indicators")
@@ -617,9 +922,13 @@ if st.session_state.last_scan is not None:
 
         for indicator in scan["indicators"]:
 
-            st.markdown(f"**{indicator['category']}**")
+            st.markdown(
+                f"**{indicator['category']}**"
+            )
 
-            st.write(", ".join(indicator["matches"]))
+            st.write(
+                ", ".join(indicator["matches"])
+            )
 
     else:
 
@@ -637,7 +946,16 @@ if st.session_state.last_scan is not None:
     with st.expander("View Technical Prediction Details"):
 
         st.write("ML prediction:", scan["ml_result"])
-        st.write("Final assessment:", scan["final_result"])
+
+        st.write(
+            "Final security assessment:",
+            scan["final_result"]
+        )
+
+        st.write(
+            "Assessment reason:",
+            scan["assessment_reason"]
+        )
 
         st.write(
             "Safe email probability:",
@@ -650,6 +968,7 @@ if st.session_state.last_scan is not None:
         )
 
         st.write("ML decision threshold: 50%")
+        st.write("High ML score threshold: 70%")
 
         st.write(
             "Credential theft rule triggered:",
@@ -657,8 +976,13 @@ if st.session_state.last_scan is not None:
         )
 
         st.write(
-            "Protective language override:",
-            "Yes" if scan["protective_override"] else "No"
+            "Protective language detected:",
+            "Yes" if scan["protective_warnings"] else "No"
+        )
+
+        st.write(
+            "Password-change context detected:",
+            "Yes" if scan["legitimate_password_notification"] else "No"
         )
 
         st.write(
