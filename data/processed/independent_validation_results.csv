@@ -1,0 +1,11 @@
+email_text,expected_label,category,predicted_label,phishing_probability,prediction_result
+"Hi team, please find attached the meeting agenda for tomorrow. Regards, Sarah.",0,Normal business email,0,0.04633142900445543,CORRECT
+Your bank account has been suspended. Verify your password immediately using this link to restore access.,1,Bank impersonation,1,0.8836311757056562,CORRECT
+"Hello John, can you please review the project report before our meeting on Monday?",0,Work communication,0,0.23513651659409096,CORRECT
+URGENT: Your account security is at risk. Click here to confirm your login credentials immediately.,1,Credential theft attempt,1,0.9847117631392437,CORRECT
+Thank you for registering for our technology newsletter. Here are this week's latest articles and updates.,0,Newsletter,0,0.1742220688286495,CORRECT
+Congratulations! You have won a cash prize. Send your bank details and password to claim your reward now.,1,Fake prize,1,0.7585193815849968,CORRECT
+"Dear colleague, the updated training schedule is available in the shared company folder.",0,Internal company update,0,0.07990210698214234,CORRECT
+We detected unusual activity on your account. Reply with your password and verification code to prevent permanent suspension.,1,Account takeover attempt,1,0.8713391706848744,CORRECT
+Your monthly electricity bill is attached. Please review the statement and contact customer support if you have questions.,0,Billing notification,0,0.21990019723956025,CORRECT
+Your payment has failed. Update your card information immediately to avoid losing access to your account.,1,Payment impersonation,1,0.9218458929401533,CORRECT

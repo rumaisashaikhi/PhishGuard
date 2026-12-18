@@ -1,0 +1,51 @@
+email_text,expected_label,category,predicted_label,phishing_probability,prediction_result
+"Dear customer, your monthly bank statement is now available in your online banking account. Regards, Customer Support.",0,Legitimate bank notification,1,0.949566611636943,INCORRECT
+Your scheduled payment of 5000 PKR was successfully processed. Thank you for using our banking service.,0,Legitimate payment,1,0.6074191744304913,INCORRECT
+"Hi Ahmed, please review the attached project report before our meeting tomorrow.",0,Business communication,0,0.09008276970694683,CORRECT
+"Your password was successfully changed. If you made this change, no further action is required.",0,Legitimate password notification,1,0.6748732531355387,INCORRECT
+Thank you for subscribing to our monthly technology newsletter. Read our latest articles at https://example.com/news.,0,Newsletter with URL,0,0.29809206474822625,CORRECT
+"Dear team, the office will remain closed on Friday due to scheduled maintenance.",0,Office announcement,0,0.0583779477806126,CORRECT
+Your electricity bill for December is available. Please visit the official customer portal to view your statement.,0,Legitimate billing,1,0.6128089369919818,INCORRECT
+"Hello Sara, I have attached the meeting minutes and action items from today's discussion.",0,Business attachment,0,0.12178620112946031,CORRECT
+Your delivery is scheduled for tomorrow. You can check the shipment progress using the tracking page on our official website.,0,Delivery notification,1,0.5116900244153914,INCORRECT
+We received your support request. Our technical team will respond within two working days.,0,Customer support,1,0.544702849674526,INCORRECT
+The quarterly financial report has been uploaded to the company SharePoint folder.,0,Internal company update,0,0.23529187918806482,CORRECT
+"Dear member, your appointment is confirmed for Monday at 10 AM. Please arrive fifteen minutes early.",0,Appointment confirmation,0,0.44003008061252774,CORRECT
+Your account login was successful from your registered device. Contact support if you do not recognize this activity.,0,Legitimate login alert,1,0.870864887079708,INCORRECT
+Please find the training schedule attached. Let me know if you need any changes.,0,Training communication,0,0.008231004209027434,CORRECT
+The software update is ready. You can read the release notes at https://example.com/releases.,0,Software update with URL,0,0.3132436201834904,CORRECT
+"Hi team, please share your availability for next week's project planning session.",0,Meeting request,0,0.4388179431384231,CORRECT
+Your refund request has been received. We will notify you once the review is complete.,0,Legitimate refund update,0,0.488070567631968,CORRECT
+"Dear employee, your annual leave balance has been updated in the HR portal.",0,HR notification,0,0.14160418919173773,CORRECT
+Thank you for contacting us. Your reference number is 483920. Please keep it for future communication.,0,Support reference,0,0.38577717695910957,CORRECT
+The network maintenance activity has been completed successfully. All office services are operational.,0,IT notification,0,0.3638337577165984,CORRECT
+"Hi, are we still meeting for lunch tomorrow? Please confirm when you get a chance.",0,Casual communication,0,0.25068614331104566,CORRECT
+Your monthly subscription will renew on January 5 according to your selected payment plan.,0,Subscription reminder,1,0.6363281810145511,INCORRECT
+Please review the updated security policy on the company intranet and share your feedback.,0,Security policy update,0,0.31365539649254937,CORRECT
+We have received your job application. Our recruitment team will contact shortlisted candidates.,0,Recruitment notification,1,0.614729695660031,INCORRECT
+The invoice for your recent purchase is attached. Please contact our accounts department if you notice any discrepancy.,0,Legitimate invoice,0,0.44460937523085986,CORRECT
+Your bank account will be permanently blocked unless you provide your online banking password immediately.,1,Bank impersonation,1,0.9623455161544358,CORRECT
+We noticed unusual activity. Open https://example.com/verify and enter your account credentials to restore access.,1,Credential theft,1,0.7536352764097922,CORRECT
+Your mailbox storage is full. Send your password to our administrator to prevent email deactivation.,1,Email account theft,1,0.7637427914220858,CORRECT
+I am the company director. Purchase gift cards immediately and send me the codes. Keep this request confidential.,1,Business email compromise,1,0.5058284838501488,CORRECT
+"Your salary payment is pending. Reply with your bank account number, PIN and verification code to receive it.",1,Financial information theft,1,0.9419375515341467,CORRECT
+Your account access has been restricted. Visit https://example.com/login immediately to confirm your identity.,1,Fake login page,1,0.8202962311895531,CORRECT
+"Congratulations, you have been selected for a prize. Pay a small processing fee to receive your reward.",1,Prize scam,1,0.6119451104874889,CORRECT
+Please review this document and enable macros to view the protected information.,1,Malicious attachment lure,0,0.209563429002693,INCORRECT
+"Your payment failed. Reply with your full card number, expiry date and security code to complete the transaction.",1,Payment information theft,1,0.8809739268216994,CORRECT
+IT department notice: We need your current password to complete an urgent security audit.,1,IT impersonation,1,0.7611249714281266,CORRECT
+Your tax refund is waiting. Submit your personal details and banking information to receive the money.,1,Tax refund scam,1,0.9329760868410784,CORRECT
+The CEO has approved an urgent confidential transfer. Send the funds to the new account details below.,1,Fake executive request,1,0.8052767825393569,CORRECT
+Your cloud account will expire today. Confirm your password and recovery code to avoid losing your files.,1,Cloud account theft,1,0.7958144631577457,CORRECT
+We could not deliver your parcel. Pay the outstanding fee using this unverified payment page: https://example.com/parcel.,1,Delivery fee scam,1,0.535730424507199,CORRECT
+"Dear user, your account has been selected for a mandatory verification. Provide your password and one time code.",1,Verification scam,1,0.8014309048958509,CORRECT
+Can you help me with something? I am travelling and need you to transfer money to this account urgently.,1,Impersonation without keywords,1,0.8357920323992469,CORRECT
+Please open the attached invoice and sign in to your email account to view the document.,1,Document phishing,0,0.32527250511163636,INCORRECT
+Your payroll details have changed. Send your employee login and password so we can verify the update.,1,Payroll impersonation,0,0.2673847807532497,INCORRECT
+We are unable to process your account. Reply with your banking PIN to complete a routine verification.,1,Banking PIN theft,1,0.9449582414986296,CORRECT
+Your social media profile has received a complaint. Provide your login details to prevent permanent removal.,1,Social media impersonation,1,0.9470053975826865,CORRECT
+Kindly send the six digit code you just received. I need it to finish setting up your account.,1,Verification code theft,1,0.7319778470159728,CORRECT
+Your business account needs reactivation. Visit https://example.com/secure and submit your login information.,1,Business account phishing,1,0.8369065775992276,CORRECT
+We have an important confidential matter. Please send your personal identification details and bank information.,1,Personal data theft,1,0.9057748496048971,CORRECT
+Your recent transaction is under investigation. Provide your card PIN and password to cancel the transaction.,1,Transaction scam,1,0.7681730869398241,CORRECT
+Please update your account recovery details using this link. Failure to respond will result in account closure.,1,Account recovery phishing,1,0.7485375299511299,CORRECT
